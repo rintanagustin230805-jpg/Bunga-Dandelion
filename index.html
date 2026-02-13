@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Dandelion</title>
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:flex-end;
+  overflow:hidden;
+  font-family:sans-serif;
+  background:linear-gradient(#0f1c2e,#1b2f4a,#243b55);
+  color:white;
+}
+
+.text{
+  position:absolute;
+  top:40px;
+  width:100%;
+  text-align:center;
+  font-size:28px;
+  text-shadow:0 0 12px rgba(255,220,120,.9);
+}
+
+.message{
+  position:absolute;
+  top:100px;
+  width:100%;
+  text-align:center;
+  font-size:26px;
+  color:#fff3b0;
+  text-shadow:0 0 12px rgba(255,230,150,.9);
+  opacity:0;
+  transition:opacity 1s;
+  pointer-events:none;
+}
+
+.moon{
+  position:absolute;
+  top:70px;
+  right:120px;
+  width:110px;
+  height:110px;
+  border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,#fff,#dfe9f3);
+  box-shadow:0 0 40px rgba(255,255,200,.6);
+}
+
+.star{
+  position:absolute;
+  width:2px;
+  height:2px;
+  background:white;
+  border-radius:50%;
+  opacity:.8;
+}
+
+.field{
+  display:flex;
+  gap:100px;
+  align-items:flex-end;
+}
+
+@keyframes sway{
+  0%{transform:rotate(-4deg);}
+  50%{transform:rotate(4deg);}
+  100%{transform:rotate(-4deg);}
+}
+
+.stem{
+  width:10px;
+  background:linear-gradient(#1b5e20,#43a047);
+  border-radius:6px;
+  position:relative;
+  transform-origin:bottom center;
+  animation:sway 5s ease-in-out infinite;
+}
+
+.head{
+  width:140px;
+  height:140px;
+  position:absolute;
+  top:-110px;
+  left:-65px;
+  border-radius:50%;
+  cursor:pointer;
+  filter:drop-shadow(0 0 12px rgba(255,255,255,.7));
+}
+
+.seed{
+  position:absolute;
+  width:3px;
+  height:50px;
+  background:white;
+  top:70px;
+  left:70px;
+  transform-origin:bottom;
+}
+
+.seed::after{
+  content:"";
+  position:absolute;
+  top:-14px;
+  left:-7px;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  border:2px solid white;
+  box-shadow:0 0 8px white;
+}
+
+.seed.grow{
+  opacity:0;
+  transform:scale(0);
+}
+
+.seed.show{
+  opacity:1;
+  transition:transform 1.2s ease, opacity 1.2s ease;
+}
+
+.fly{animation:fly linear forwards;}
+
+@keyframes fly{
+  100%{
+    transform:
+      translate(calc(400px + 400px * var(--x)),
+                calc(-250px * var(--y)))
+      rotate(720deg);
+    opacity:0;
+  }
+}
+
+.dust{
+  position:absolute;
+  width:3px;
+  height:3px;
+  background:white;
+  border-radius:50%;
+  box-shadow:0 0 6px white;
+  animation:dustFly linear forwards;
+}
+
+@keyframes dustFly{
+  to{
+    transform:
+      translate(calc(300px * var(--dx)),
+                calc(-200px * var(--dy)));
+    opacity:0;
+  }
+}
+
+.firefly{
+  position:absolute;
+  width:6px;
+  height:6px;
+  background:#ffd966;
+  border-radius:50%;
+  box-shadow:0 0 14px #ffd966;
+  animation:flyFire 6s linear forwards;
+}
+
+@keyframes flyFire{
+  0%{
+    transform:translate(0,0);
+    opacity:0;
+  }
+  30%{
+    opacity:1;
+  }
+  100%{
+    transform:
+      translate(calc(120px * var(--fx)),
+                calc(-180px * var(--fy)));
+    opacity:0;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="text"> Untuk kamu 💛</div>
+<div class="message" id="msg"></div>
+<div class="moon"></div>
+
+<div class="field">
+  <div class="stem" style="height:150px"><div class="head"></div></div>
+  <div class="stem" style="height:254px"><div class="head"></div></div>
+  <div class="stem" style="height:325px"><div class="head"></div></div>
+  <div class="stem" style="height:230px"><div class="head"></div></div>
+  <div class="stem" style="height:156px"><div class="head"></div></div>
+</div>
+
+<audio id="bgm" loop>
+  <source src="Yahya - Keep You Safe _ Lirik.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+
+/* SETIAP BUNGA PUNYA ALUR SENDIRI (BERURUTAN & DEWASA) */
+const messages = [
+  [
+    "Semangat kuliahnya ya 🌼",
+    "Kamu pasti bisa 🌟",
+    "Semangatt terusss 🤍"
+  ],
+  [
+    "Maju terusss 🤍",
+    "Jangan takut mencoba 🌷",
+    "Happy Valentine 🍫"
+  ],
+  [
+    "Kamu hebat banget 🌻",
+    "Andelin Tuhan di setiap langkah 👣",
+    "Terus berkembang ya 🚀"
+  ],
+  [
+    "Hari ini pasti baik 🌟",
+    "Lancar usahanya 🌿",
+    "Jangan lupa senyum, manis soalnya😊"
+  ],
+  [
+    "Semangat pelayanannya 🕊️",
+    "Lancar studinyaa 📚",
+    "Semoga bahagia selalu 🌸"
+  ]
+];
+
+const msgBox = document.getElementById("msg");
+
+let lastIndexPerFlower = [0,0,0,0,0];
+
+function showMessage(flowerIndex){
+  let arr = messages[flowerIndex];
+  let newIndex;
+
+  do{
+    newIndex = Math.floor(Math.random()*arr.length);
+  }while(newIndex === lastIndexPerFlower[flowerIndex]);
+
+  lastIndexPerFlower[flowerIndex] = newIndex;
+
+  msgBox.textContent = arr[newIndex];
+  msgBox.style.opacity = 1;
+  setTimeout(()=> msgBox.style.opacity = 0, 3000);
+}
+
+const music = document.getElementById("bgm");
+let musicPlayed = false;
+
+for(let i=0;i<90;i++){
+  const s=document.createElement("div");
+  s.className="star";
+  s.style.left=Math.random()*100+"vw";
+  s.style.top=Math.random()*70+"vh";
+  document.body.appendChild(s);
+}
+
+document.querySelectorAll(".head").forEach((head,index)=>{
+
+  for(let i=0;i<100;i++){
+    const s=document.createElement("div");
+    s.className="seed";
+    s.style.transform=`rotate(${(i/100)*360}deg)`;
+    head.appendChild(s);
+  }
+
+  head.addEventListener("click",()=>{
+
+    showMessage(index);
+
+    if(!musicPlayed){
+      music.play();
+      musicPlayed=true;
+    }
+
+    head.querySelectorAll(".seed").forEach(s=>{
+      s.style.setProperty("--x",Math.random());
+      s.style.setProperty("--y",Math.random());
+      s.style.animationDuration=(4+Math.random()*3)+"s";
+      s.classList.add("fly");
+    });
+
+    setTimeout(()=>{
+      head.innerHTML="";
+      for(let i=0;i<100;i++){
+        const s=document.createElement("div");
+        s.className="seed grow";
+        s.style.transform=`rotate(${(i/100)*360}deg) scale(0)`;
+        head.appendChild(s);
+
+        setTimeout(()=>{
+          s.classList.add("show");
+          s.style.transform=`rotate(${(i/100)*360}deg) scale(1)`;
+        },50);
+      }
+    },5000);
+
+  });
+  /* ===== KUNANG-KUNANG LEMBUT ===== */
+
+function createFirefly(){
+  const f = document.createElement("div");
+  f.className = "firefly";
+
+  // posisi random di layar
+  f.style.left = Math.random() * window.innerWidth + "px";
+  f.style.top = Math.random() * window.innerHeight + "px";
+
+  // arah random lembut
+  f.style.setProperty("--fx", (Math.random() - 0.5));
+  f.style.setProperty("--fy", Math.random());
+
+  // durasi lambat supaya smooth
+  f.style.animationDuration = (6 + Math.random()*4) + "s";
+
+  document.body.appendChild(f);
+
+  setTimeout(()=>{
+    f.remove();
+  },10000);
+}
+
+// Waktu muncul terus tiap ms
+setInterval(createFirefly, 2500);
+
+});
+/* ====== DEBU SMOOTH RANDOM TERUS MENERUS ====== */
+
+function createDust(){
+  const d = document.createElement("div");
+  d.className = "dust";
+
+  // posisi random di seluruh layar
+  d.style.left = Math.random() * window.innerWidth + "px";
+  d.style.top = Math.random() * window.innerHeight + "px";
+
+  // arah random (lembut)
+  d.style.setProperty("--dx", (Math.random() - 0.5));
+  d.style.setProperty("--dy", Math.random());
+
+  // durasi lebih lama supaya smooth
+  d.style.animationDuration = (5 + Math.random()*4) + "s";
+
+  document.body.appendChild(d);
+
+  // hapus setelah selesai
+  setTimeout(()=>{
+    d.remove();
+  },9000);
+}
+
+// keluar terus setiap 400ms
+setInterval(createDust, 400);
+
+});
+</script>
+
+</body>
+</html>
+
+
+
